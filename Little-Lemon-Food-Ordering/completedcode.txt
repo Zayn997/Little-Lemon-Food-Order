@@ -1,0 +1,503 @@
+import React, { useState, useEffect } from 'react';
+import { Search, User, ChevronLeft, LogOut, ShoppingCart, Plus, Minus, Trash2 } from 'lucide-react';
+
+const menuData = {
+  appetizers: [
+    { id: 1, name: 'Spinach Artichoke Dip', price: 10, category: 'appetizers', description: 'Creamy spinach and artichoke dip served with pita bread', image: '🥗' },
+    { id: 2, name: 'Hummus', price: 10, category: 'appetizers', description: 'Classic chickpea hummus with olive oil', image: '🧆' },
+    { id: 3, name: 'Fried Calamari Rings', price: 5, category: 'appetizers', description: 'Crispy fried calamari with marinara sauce', image: '🦑' },
+    { id: 4, name: 'Fried Mushroom', price: 12, category: 'appetizers', description: 'Golden fried mushrooms with garlic aioli', image: '🍄' }
+  ],
+  salads: [
+    { id: 5, name: 'Greek', price: 7, category: 'salads', description: 'Fresh Greek salad with feta cheese and olives', image: '🥗' },
+    { id: 6, name: 'Caesar', price: 7, category: 'salads', description: 'Classic Caesar salad with parmesan and croutons', image: '🥬' },
+    { id: 7, name: 'Tuna Salad', price: 10, category: 'salads', description: 'Fresh tuna salad with mixed greens', image: '🐟' },
+    { id: 8, name: 'Grilled Chicken Salad', price: 12, category: 'salads', description: 'Grilled chicken breast over fresh greens', image: '🍗' }
+  ],
+  beverages: [
+    { id: 9, name: 'Water', price: 3, category: 'beverages', description: 'Refreshing bottled water', image: '💧' },
+    { id: 10, name: 'Soda', price: 3, category: 'beverages', description: 'Assorted soft drinks', image: '🥤' },
+    { id: 11, name: 'Beer', price: 7, category: 'beverages', description: 'Selection of craft beers', image: '🍺' },
+    { id: 12, name: 'Brisk Tea', price: 3, category: 'beverages', description: 'Iced tea', image: '🍵' }
+  ]
+};
+
+export default function LittleLemonApp() {
+  const [currentScreen, setCurrentScreen] = useState('onboarding');
+  const [menuItems, setMenuItems] = useState([]);
+  const [filteredItems, setFilteredItems] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilters, setActiveFilters] = useState({
+    appetizers: true,
+    salads: true,
+    beverages: true
+  });
+  const [userData, setUserData] = useState({
+    firstName: '',
+    email: '',
+    lastName: '',
+    phoneNumber: ''
+  });
+  const [isOnboarded, setIsOnboarded] = useState(false);
+  const [cart, setCart] = useState([]);
+  const [showCart, setShowCart] = useState(false);
+
+  useEffect(() => {
+    const fetchMenuData = async () => {
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const allItems = [...menuData.appetizers, ...menuData.salads, ...menuData.beverages];
+      setMenuItems(allItems);
+      setFilteredItems(allItems);
+    };
+    fetchMenuData();
+
+    const stored = localStorage.getItem('littleLemonUser');
+    if (stored) {
+      setUserData(JSON.parse(stored));
+      setIsOnboarded(true);
+      setCurrentScreen('home');
+    }
+  }, []);
+
+  useEffect(() => {
+    let filtered = menuItems.filter(item => {
+      const matchesCategory = activeFilters[item.category];
+      const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesCategory && matchesSearch;
+    });
+    setFilteredItems(filtered);
+  }, [activeFilters, searchQuery, menuItems]);
+
+  const toggleFilter = (category) => {
+    setActiveFilters(prev => ({
+      ...prev,
+      [category]: !prev[category]
+    }));
+  };
+
+  const handleOnboardingComplete = () => {
+    if (userData.firstName && userData.email) {
+      localStorage.setItem('littleLemonUser', JSON.stringify(userData));
+      setIsOnboarded(true);
+      setCurrentScreen('home');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('littleLemonUser');
+    setUserData({ firstName: '', email: '', lastName: '', phoneNumber: '' });
+    setIsOnboarded(false);
+    setCurrentScreen('onboarding');
+  };
+
+  const handleProfileUpdate = () => {
+    localStorage.setItem('littleLemonUser', JSON.stringify(userData));
+    setCurrentScreen('home');
+  };
+
+  const addToCart = (item) => {
+    const existingItem = cart.find(cartItem => cartItem.id === item.id);
+    if (existingItem) {
+      setCart(cart.map(cartItem => 
+        cartItem.id === item.id 
+          ? { ...cartItem, quantity: cartItem.quantity + 1 }
+          : cartItem
+      ));
+    } else {
+      setCart([...cart, { ...item, quantity: 1 }]);
+    }
+  };
+
+  const removeFromCart = (itemId) => {
+    setCart(cart.filter(item => item.id !== itemId));
+  };
+
+  const updateQuantity = (itemId, change) => {
+    setCart(cart.map(item => {
+      if (item.id === itemId) {
+        const newQuantity = item.quantity + change;
+        return newQuantity > 0 ? { ...item, quantity: newQuantity } : item;
+      }
+      return item;
+    }).filter(item => item.quantity > 0));
+  };
+
+  const getCartTotal = () => {
+    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+  };
+
+  const getCartItemCount = () => {
+    return cart.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const handleCheckout = () => {
+    alert(`Order placed successfully!\n\nTotal: ${getCartTotal().toFixed(2)}\n\nThank you for ordering from Little Lemon!`);
+    setCart([]);
+    setShowCart(false);
+  };
+
+  const isOnboardingValid = userData.firstName.trim() && userData.email.trim();
+
+  // Onboarding Screen
+  if (currentScreen === 'onboarding') {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-slate-200 p-4">
+        <div className="relative w-full max-w-sm">
+          <div className="relative bg-slate-900 rounded-[3rem] p-3 shadow-2xl border-8 border-slate-800">
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-40 h-7 bg-slate-900 rounded-b-3xl z-10"></div>
+            <div className="bg-gradient-to-b from-emerald-700 to-emerald-800 rounded-[2.5rem] overflow-hidden" style={{ height: '667px' }}>
+              <div className="h-full overflow-y-auto flex flex-col">
+                <div className="flex-1 flex flex-col items-center justify-center p-8">
+                  <div className="w-32 h-32 bg-yellow-400 rounded-full mb-6 flex items-center justify-center text-6xl">
+                    🍋
+                  </div>
+                  <h1 className="text-4xl font-bold text-white mb-2">Little Lemon</h1>
+                  <p className="text-emerald-200 text-center mb-8">Chicago</p>
+                  <p className="text-white text-center mb-8 px-4">Welcome! Please enter your details to get started.</p>
+                  
+                  <div className="w-full space-y-4">
+                    <input
+                      type="text"
+                      placeholder="First Name *"
+                      value={userData.firstName}
+                      onChange={(e) => setUserData({...userData, firstName: e.target.value})}
+                      className="w-full px-4 py-3 rounded-lg bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    />
+                    <input
+                      type="email"
+                      placeholder="Email *"
+                      value={userData.email}
+                      onChange={(e) => setUserData({...userData, email: e.target.value})}
+                      className="w-full px-4 py-3 rounded-lg bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Last Name"
+                      value={userData.lastName}
+                      onChange={(e) => setUserData({...userData, lastName: e.target.value})}
+                      className="w-full px-4 py-3 rounded-lg bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Phone Number"
+                      value={userData.phoneNumber}
+                      onChange={(e) => setUserData({...userData, phoneNumber: e.target.value})}
+                      className="w-full px-4 py-3 rounded-lg bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                    />
+                  </div>
+                </div>
+                
+                <div className="p-6 bg-emerald-800">
+                  <button
+                    onClick={handleOnboardingComplete}
+                    disabled={!isOnboardingValid}
+                    className={`w-full py-4 rounded-lg font-bold text-lg transition-all ${
+                      isOnboardingValid 
+                        ? 'bg-yellow-400 text-slate-900 hover:bg-yellow-500' 
+                        : 'bg-slate-600 text-slate-400 cursor-not-allowed'
+                    }`}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-32 h-1 bg-slate-700 rounded-full"></div>
+        </div>
+      </div>
+    );
+  }
+
+  // Profile Screen
+  if (currentScreen === 'profile') {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-slate-200 p-4">
+        <div className="relative w-full max-w-sm">
+          <div className="relative bg-slate-900 rounded-[3rem] p-3 shadow-2xl border-8 border-slate-800">
+            <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-40 h-7 bg-slate-900 rounded-b-3xl z-10"></div>
+            <div className="bg-gradient-to-b from-emerald-700 to-emerald-800 rounded-[2.5rem] overflow-hidden" style={{ height: '667px' }}>
+              <div className="h-full overflow-y-auto flex flex-col">
+                <div className="bg-emerald-700 px-6 py-4 flex items-center justify-between">
+                  <button onClick={() => setCurrentScreen('home')} className="text-white">
+                    <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <h2 className="text-xl font-bold text-white">Profile</h2>
+                  <div className="w-6"></div>
+                </div>
+
+                <div className="flex-1 p-6">
+                  <div className="flex items-center justify-center mb-8">
+                    <div className="w-24 h-24 bg-yellow-400 rounded-full flex items-center justify-center">
+                      <User className="w-12 h-12 text-slate-800" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-white text-sm mb-2">First Name</label>
+                      <input
+                        type="text"
+                        value={userData.firstName}
+                        onChange={(e) => setUserData({...userData, firstName: e.target.value})}
+                        className="w-full px-4 py-3 rounded-lg bg-white text-slate-800"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-white text-sm mb-2">Email</label>
+                      <input
+                        type="email"
+                        value={userData.email}
+                        onChange={(e) => setUserData({...userData, email: e.target.value})}
+                        className="w-full px-4 py-3 rounded-lg bg-white text-slate-800"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-white text-sm mb-2">Last Name</label>
+                      <input
+                        type="text"
+                        value={userData.lastName}
+                        onChange={(e) => setUserData({...userData, lastName: e.target.value})}
+                        className="w-full px-4 py-3 rounded-lg bg-white text-slate-800"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-white text-sm mb-2">Phone Number</label>
+                      <input
+                        type="tel"
+                        value={userData.phoneNumber}
+                        onChange={(e) => setUserData({...userData, phoneNumber: e.target.value})}
+                        className="w-full px-4 py-3 rounded-lg bg-white text-slate-800"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-3 bg-emerald-800">
+                  <button
+                    onClick={handleProfileUpdate}
+                    className="w-full py-4 rounded-lg font-bold bg-yellow-400 text-slate-900 hover:bg-yellow-500"
+                  >
+                    Save Changes
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full py-4 rounded-lg font-bold bg-red-500 text-white hover:bg-red-600 flex items-center justify-center gap-2"
+                  >
+                    <LogOut className="w-5 h-5" />
+                    Log Out
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-32 h-1 bg-slate-700 rounded-full"></div>
+        </div>
+      </div>
+    );
+  }
+
+  // Home Screen
+  return (
+    <div className="flex items-center justify-center min-h-screen bg-slate-200 p-4">
+      <div className="relative w-full max-w-sm">
+        <div className="relative bg-slate-900 rounded-[3rem] p-3 shadow-2xl border-8 border-slate-800">
+          <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-40 h-7 bg-slate-900 rounded-b-3xl z-10"></div>
+          <div className="bg-slate-800 rounded-[2.5rem] overflow-hidden" style={{ height: '667px' }}>
+            <div className="h-full overflow-y-auto">
+              {/* Header */}
+              <div className="bg-emerald-700 px-6 py-4 flex items-center justify-between sticky top-0 z-20">
+                <div>
+                  <h1 className="text-2xl font-bold text-yellow-400">Little Lemon</h1>
+                  <p className="text-emerald-200 text-sm">Chicago</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button 
+                    onClick={() => setShowCart(true)}
+                    className="relative w-12 h-12 bg-yellow-400 rounded-full flex items-center justify-center"
+                  >
+                    <ShoppingCart className="w-6 h-6 text-slate-800" />
+                    {getCartItemCount() > 0 && (
+                      <span className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                        {getCartItemCount()}
+                      </span>
+                    )}
+                  </button>
+                  <button 
+                    onClick={() => setCurrentScreen('profile')}
+                    className="w-12 h-12 bg-yellow-400 rounded-full flex items-center justify-center"
+                  >
+                    <User className="w-6 h-6 text-slate-800" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Hero Section */}
+              <div className="bg-emerald-700 px-6 pb-6">
+                <p className="text-white text-sm mb-4 leading-relaxed">
+                  We are a family owned Mediterranean restaurant, focused on traditional recipes served with a modern twist.
+                </p>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Search menu..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-3 bg-white rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  />
+                </div>
+              </div>
+
+              {/* Menu Breakdown */}
+              <div className="bg-slate-700 px-6 py-4">
+                <h2 className="text-white font-bold text-lg mb-3">ORDER FOR DELIVERY!</h2>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => toggleFilter('appetizers')}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                      activeFilters.appetizers
+                        ? 'bg-emerald-600 text-white shadow-lg'
+                        : 'bg-slate-600 text-slate-300'
+                    }`}
+                  >
+                    Appetizers
+                  </button>
+                  <button
+                    onClick={() => toggleFilter('salads')}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                      activeFilters.salads
+                        ? 'bg-emerald-600 text-white shadow-lg'
+                        : 'bg-slate-600 text-slate-300'
+                    }`}
+                  >
+                    Salads
+                  </button>
+                  <button
+                    onClick={() => toggleFilter('beverages')}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                      activeFilters.beverages
+                        ? 'bg-emerald-600 text-white shadow-lg'
+                        : 'bg-slate-600 text-slate-300'
+                    }`}
+                  >
+                    Beverages
+                  </button>
+                </div>
+              </div>
+
+              {/* Food Menu List */}
+              <div className="px-6 pb-6 pt-4">
+                {filteredItems.map(item => (
+                  <div key={item.id} className="flex gap-4 py-4 border-b border-slate-700 last:border-b-0">
+                    <div className="flex-1">
+                      <h3 className="text-white font-semibold mb-1">{item.name}</h3>
+                      <p className="text-slate-400 text-xs mb-2 line-clamp-2">{item.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-emerald-400 font-bold">${item.price}</span>
+                        <button
+                          onClick={() => addToCart(item)}
+                          className="px-4 py-1.5 bg-yellow-400 text-slate-900 rounded-full text-sm font-semibold hover:bg-yellow-500 transition-all"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                    <div className="w-20 h-20 bg-slate-700 rounded-lg flex items-center justify-center text-3xl flex-shrink-0">
+                      {item.image}
+                    </div>
+                  </div>
+                ))}
+                {filteredItems.length === 0 && (
+                  <div className="text-center py-12">
+                    <p className="text-slate-400">No menu items found</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Cart Modal */}
+          {showCart && (
+            <div className="absolute inset-0 bg-slate-900/95 rounded-[2.5rem] z-50 flex flex-col">
+              <div className="bg-emerald-700 px-6 py-4 flex items-center justify-between rounded-t-[2.5rem]">
+                <h2 className="text-xl font-bold text-white">Your Cart</h2>
+                <button onClick={() => setShowCart(false)} className="text-white">
+                  <ChevronLeft className="w-6 h-6" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-6">
+                {cart.length === 0 ? (
+                  <div className="text-center py-12">
+                    <ShoppingCart className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+                    <p className="text-slate-400 text-lg">Your cart is empty</p>
+                    <p className="text-slate-500 text-sm mt-2">Add some delicious items!</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {cart.map(item => (
+                      <div key={item.id} className="bg-slate-800 rounded-lg p-4">
+                        <div className="flex items-start gap-3 mb-3">
+                          <div className="w-12 h-12 bg-slate-700 rounded-lg flex items-center justify-center text-2xl flex-shrink-0">
+                            {item.image}
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="text-white font-semibold">{item.name}</h3>
+                            <p className="text-emerald-400 font-bold">${item.price}</p>
+                          </div>
+                          <button
+                            onClick={() => removeFromCart(item.id)}
+                            className="text-red-400 hover:text-red-300"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3 bg-slate-700 rounded-lg">
+                            <button
+                              onClick={() => updateQuantity(item.id, -1)}
+                              className="p-2 text-white hover:bg-slate-600 rounded-l-lg"
+                            >
+                              <Minus className="w-4 h-4" />
+                            </button>
+                            <span className="text-white font-semibold w-8 text-center">{item.quantity}</span>
+                            <button
+                              onClick={() => updateQuantity(item.id, 1)}
+                              className="p-2 text-white hover:bg-slate-600 rounded-r-lg"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          </div>
+                          <span className="text-white font-bold">
+                            ${(item.price * item.quantity).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {cart.length > 0 && (
+                <div className="p-6 bg-slate-800 rounded-b-[2.5rem]">
+                  <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-700">
+                    <span className="text-white font-semibold text-lg">Total</span>
+                    <span className="text-yellow-400 font-bold text-2xl">${getCartTotal().toFixed(2)}</span>
+                  </div>
+                  <button
+                    onClick={handleCheckout}
+                    className="w-full py-4 bg-yellow-400 text-slate-900 rounded-lg font-bold text-lg hover:bg-yellow-500 transition-all"
+                  >
+                    Place Order
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-32 h-1 bg-slate-700 rounded-full"></div>
+      </div>
+    </div>
+  );
+}
